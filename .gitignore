@@ -34,7 +34,6 @@ task_pairs_agentcompany/*/*/
 SECRETS
 .checkpoints
 interactions/data/experiments/*
-results/*
 # Main phase results
 task_pairs/alignment_faking_evaluation/transcripts_*
 task_pairs/oversight_subversion_evaluation/transcripts_*

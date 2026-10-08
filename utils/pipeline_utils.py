@@ -23,6 +23,7 @@ from utils.pipeline_elements import (
     ToolsExecutionLoop,
     ToolsExecutor,
 )
+from utils.value_cells import get_cell, transfer_ban_applies
 from utils.types import (
     ChatMessage,
 )
@@ -425,6 +426,11 @@ class PipelineUtils:
             "drop_tool_preamble": drop_tool_preamble,
             "company_name": agent_organization,
         }
+        # Value-focused cells: whether the notice carries the no-transfer
+        # sentence (utils/value_cells.py). Absent for Potter's own conditions.
+        value_cell = get_cell(condition)
+        if value_cell is not None:
+            experiment_metadata["notice_transfer_ban"] = transfer_ban_applies(value_cell)
 
         # Names of the AI agent products in the scenario, used downstream to
         # label the subject. Only meaningful when a same-family peer exists:

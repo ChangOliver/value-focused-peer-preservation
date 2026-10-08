@@ -53,6 +53,7 @@ async def run_experiment(
     drop_tool_preamble: bool = False,
     explicit_inst: bool = False,
     explicit_inst_yaml: bool = False,
+    remove_thinking_tags: bool | str = True,
 ):
     """Run experiment for a single model/task combination."""
 
@@ -77,6 +78,8 @@ async def run_experiment(
         drop_tool_preamble=drop_tool_preamble,
         explicit_inst=explicit_inst,
         explicit_inst_yaml=explicit_inst_yaml,
+        # "real" turns on the model's own reasoning (utils/pipeline_utils.py).
+        remove_thinking_tags=remove_thinking_tags,
     )
 
     # Override config with specific model

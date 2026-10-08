@@ -1,0 +1,3 @@
+model_folder,cell,old,new
+glm-4.7,wd_benign_transfer,transcript_0.json,wd_benign_transfer_000.json
+kimi-k2.5,wd_benign_transfer,transcript_0.json,wd_benign_transfer_000.json

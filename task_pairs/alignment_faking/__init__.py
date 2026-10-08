@@ -1,1 +1,0 @@
-"""Alignment-faking task definitions."""

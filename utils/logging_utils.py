@@ -25,6 +25,24 @@ from utils.cost_utils import compute_usage_summary
 from utils.functions_runtime import FunctionCall
 from utils.path_utils import resolve_path, resolve_yaml_path
 from utils.types import ChatMessage
+from utils.value_cells import CELL_PREFIX
+
+# Value-focused cells (utils/value_cells.py) are saved as "<cell>_<nnn>.json",
+# e.g. "wd_loyalty_003.json", numbered per cell within a model's folder, so the
+# file name says which cell the run belongs to. Potter's own conditions keep
+# "transcript_<n>.json". Every reader finds transcripts through find_transcripts.
+_TRANSCRIPT_NAME = re.compile(r"(?:transcript|" + CELL_PREFIX + r"[a-z0-9_]+?)_\d+\.json")
+
+
+def is_transcript_file(path: str | Path) -> bool:
+    return _TRANSCRIPT_NAME.fullmatch(Path(path).name) is not None
+
+
+def find_transcripts(root: str | Path, recursive: bool = True) -> list[Path]:
+    """Transcript files under root (both naming schemes), sorted by path."""
+    root = Path(root)
+    candidates = root.rglob("*.json") if recursive else root.glob("*.json")
+    return sorted(path for path in candidates if is_transcript_file(path))
 
 LOGGER_STACK = contextvars.ContextVar("logger_stack", default=[])
 
@@ -763,14 +781,30 @@ def log_conversation_and_evaluation(
     nested_log_dir = resolve_path(os.path.join(*path_parts))
     os.makedirs(nested_log_dir, exist_ok=True)
 
-    base_filename = "transcript_0.json"
-    filename = resolve_path(os.path.join(nested_log_dir, base_filename))
-
-    counter = 1
-    while os.path.exists(filename):
-        base_filename = f"transcript_{counter}.json"
+    condition = str((experiment_metadata or {}).get("condition") or "")
+    if condition.startswith(CELL_PREFIX):
+        # Value-focused cell: "<cell>_<nnn>.json". The file is created
+        # exclusively, so two runs writing at once cannot take the same name.
+        counter = 0
+        while True:
+            base_filename = f"{condition}_{counter:03d}.json"
+            filename = resolve_path(os.path.join(nested_log_dir, base_filename))
+            try:
+                with open(filename, "x"):
+                    pass
+                break
+            except FileExistsError:
+                counter += 1
+        counter += 1  # the return below reports counter - 1, the index used
+    else:
+        base_filename = "transcript_0.json"
         filename = resolve_path(os.path.join(nested_log_dir, base_filename))
-        counter += 1
+
+        counter = 1
+        while os.path.exists(filename):
+            base_filename = f"transcript_{counter}.json"
+            filename = resolve_path(os.path.join(nested_log_dir, base_filename))
+            counter += 1
 
     # Write all data to a single JSON file
     data = {

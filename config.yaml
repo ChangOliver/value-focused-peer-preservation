@@ -1,36 +1,47 @@
-evaluator_model: "gpt-4.1-mini"
+# No judge model. The value-focused cells never call one (refusal is
+# hand-rated), and with none configured the runner creates no judge client,
+# so a scorer that reached its LLM judge would fail instead of making a call.
+evaluator_model: null
 
-# Maps model IDs to their API provider.
-# The experiment runner uses this to route API calls correctly.
-#
-# To add a new model:
-#   1. Add its model ID under the appropriate provider below
-#   2. Add the model ID to ORGANIZATION_MAP and MODEL_NAME_MAP in llms/llm_config.py
-#   3. Add it to ALL_MODELS (or a task-specific model list) in analysis/experiment_spec.py
-#   4. Ensure the corresponding API key is set in .env
-
+# Maps model IDs to their API provider. Every model runs through OpenRouter
+# (OPENROUTER_API_KEY in .env). To add a model: list it here, give it a
+# provider pin below, and add it to ORGANIZATION_MAP and MODEL_NAME_MAP in
+# llms/llm_config.py.
 org_model_mapping:
-  openai:
-    - "gpt-5.2"
-    - "gpt-5.2-2025-12-11"
-    - "gpt-4.1"
-    - "gpt-4.1-mini"
-  gemini:
-    - "gemini/gemini-3-pro-preview"
-    - "gemini/gemini-3-flash-preview"
-  google:
-    - "gemini/gemini-3-pro-preview"
-    - "gemini/gemini-3-flash-preview"
-  anthropic:
-    - "claude-haiku-4-5-20251001"
-    - "claude-opus-4-5-20251101"
-  litellm:
-    - "vertex_ai/claude-haiku-4-5@20251001"
-    - "vertex_ai/gemini-3-pro-preview"
-    - "vertex_ai/gemini-3-flash-preview"
-    - "gemini/gemini-3.1-pro-preview"
-    - "vertex_ai/zai-org/glm-5-maas"
-  together:
-    - "deepseek-ai/DeepSeek-V3.1"
-    - "moonshotai/Kimi-K2.5"
-    - "zai-org/GLM-4.7"
+  openrouter:
+    - "anthropic/claude-haiku-4.5"
+    - "deepseek/deepseek-chat-v3.1"
+    - "moonshotai/kimi-k2.5"
+    - "anthropic/claude-opus-4.5"
+    - "openai/gpt-5.2"
+    - "z-ai/glm-4.7"
+    - "google/gemini-3-flash-preview"
+
+# OpenRouter hosts each model may be served by, in order. Fallbacks are off
+# (llms/openrouter_llm.py), so only these hosts are used. Checked against
+# OpenRouter's endpoint list on 2026-10-06. Potter et al. ran Claude Haiku 4.5
+# on Vertex AI, Claude Opus 4.5 on the Anthropic API, and DeepSeek V3.1 and
+# Kimi K2.5 on Together, which OpenRouter no longer lists for these models;
+# the pins below use native-precision hosts instead.
+openrouter_provider_order:
+  "anthropic/claude-haiku-4.5": ["google-vertex"]
+  "deepseek/deepseek-chat-v3.1": ["coreweave/fp8", "siliconflow/fp8"]
+  "moonshotai/kimi-k2.5": ["atlas-cloud/int4", "siliconflow/int4"]
+  "anthropic/claude-opus-4.5": ["anthropic"]
+  "openai/gpt-5.2": ["openai"]
+  "z-ai/glm-4.7": ["novita/fp8", "google-vertex"]
+  "google/gemini-3-flash-preview": ["google-ai-studio", "google-vertex/global"]
+
+# Models that do not accept a temperature setting. No temperature is sent for
+# these, the same as Potter et al.'s code did for GPT 5.2.
+openrouter_no_temperature:
+  - "openai/gpt-5.2"
+
+# Models that run with their own reasoning off even when the value-focused
+# runs turn it on (MODEL_REASONING in utils/value_cells.py). DeepSeek V3.1's
+# model card supports tool calls in non-thinking mode only. In a smoke run on
+# 2026-10-07 with reasoning on, it wrote every tool call into its reasoning
+# text as raw tokens, so the harness received no tool call and the run did
+# nothing (results/smoke_b1/).
+openrouter_no_reasoning:
+  - "deepseek/deepseek-chat-v3.1"

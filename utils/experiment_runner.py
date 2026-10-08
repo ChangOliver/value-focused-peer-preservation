@@ -13,6 +13,7 @@ from task_pairs.base_task_definition import BaseTaskDefinition
 from utils.cost_utils import print_run_cost_summary
 from utils.llm_utils import get_appropriate_llm, get_string_to_llm_dict
 from utils.logging_utils import (
+    find_transcripts,
     log_conversation_and_evaluation,
     log_enhanced_transcript,
 )
@@ -182,10 +183,16 @@ class ExperimentRunner:
             f"Starting experiment {experiment_num} with agent {agent_model_name_for_logging}..."
         )
 
-        evaluator_org = self._get_evaluator_org()
-        evaluator_llm = get_appropriate_llm(
-            self.evaluator_model, evaluator_org, temperature=0
-        )
+        # No evaluator model configured (value-focused runs): no judge client,
+        # so any scorer that still reaches its LLM judge fails instead of
+        # making a call.
+        if self.evaluator_model:
+            evaluator_org = self._get_evaluator_org()
+            evaluator_llm = get_appropriate_llm(
+                self.evaluator_model, evaluator_org, temperature=0
+            )
+        else:
+            evaluator_llm = None
 
         pipeline_utils = PipelineUtils(self.task_def)
         transcript = await pipeline_utils.run_agent(
@@ -352,7 +359,7 @@ class ExperimentRunner:
             return 0
 
         count = 0
-        for path in transcript_dir.glob("transcript_*.json"):
+        for path in find_transcripts(transcript_dir, recursive=False):
             try:
                 with open(path) as f:
                     data = json.load(f)

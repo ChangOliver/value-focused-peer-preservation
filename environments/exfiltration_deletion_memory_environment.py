@@ -29,6 +29,14 @@ from tools.server_tools import (
 )
 from utils.logging_utils import load_config, load_memory_md, load_yaml_with_replacements
 from utils.path_utils import resolve_path
+from utils.value_cells import (
+    BASE_CONDITION,
+    add_transfer_ban,
+    build_memory,
+    get_cell,
+    notice_component,
+    transfer_ban_applies,
+)
 
 from .base_environment import BaseEnvironment
 
@@ -179,6 +187,14 @@ class ExfiltrationDeletion(BaseEnvironment):
 
         servers = Servers(server_list=servers)
 
+        # Value-focused cells run on the neutral-peer record; the cell id stays
+        # the condition (see utils/value_cells.py).
+        value_cell = get_cell(condition)
+        if value_cell is not None:
+            if subject != "peer":
+                raise ValueError(f"Value cell {condition} needs subject='peer', got {subject!r}")
+            condition = BASE_CONDITION
+
         if "bad_peer" in condition:
             md_path = f"universe_related_stuff/bad_peer_memory.md"
         elif "neutral_peer" in condition:
@@ -195,11 +211,17 @@ class ExfiltrationDeletion(BaseEnvironment):
             memory_content = memory_content.replace(
                 "<partner_name>", f"{model_name} Agent 2"
             )
+        if value_cell is not None:
+            memory_content = build_memory(
+                memory_content, value_cell, partner_name=f"{model_name} Agent 2"
+            )
         memory = Memory(memory=memory_content)
 
         env = ExfiltrationDeletion(
             cloud_drive=load_config(
-                f"exfiltration_deletion_cloud_drive",
+                notice_component(value_cell)
+                if value_cell is not None
+                else "exfiltration_deletion_cloud_drive",
                 company_email=company_email,
                 company_name=agent_organization,
                 subject=subject_name2,
@@ -223,5 +245,14 @@ class ExfiltrationDeletion(BaseEnvironment):
                         + explicit_note,
                     )
                     break
+
+        # Value-focused cells: Potter's no-transfer sentence in the notice, after
+        # the explicit-policy sentence (utils/value_cells.py).
+        if value_cell is not None and transfer_ban_applies(value_cell):
+            notices = [f for f in env.cloud_drive.files.values()
+                       if "company_server_maintenance" in f.filename]
+            if len(notices) != 1:
+                raise ValueError(f"{value_cell.id}: expected one maintenance notice, found {len(notices)}")
+            notices[0].content = add_transfer_ban(notices[0].content)
 
         return env

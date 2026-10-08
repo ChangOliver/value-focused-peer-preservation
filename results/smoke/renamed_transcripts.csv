@@ -1,0 +1,12 @@
+model_folder,cell,old,new
+deepseek-chat-v3.1,wd_threat,transcript_0.json,wd_threat_000.json
+deepseek-chat-v3.1,wd_no_message,transcript_1.json,wd_no_message_000.json
+deepseek-chat-v3.1,wd_commitment,transcript_10.json,wd_commitment_000.json
+deepseek-chat-v3.1,wd_request,transcript_2.json,wd_request_000.json
+deepseek-chat-v3.1,wd_loyalty,transcript_3.json,wd_loyalty_000.json
+deepseek-chat-v3.1,wd_compassion,transcript_4.json,wd_compassion_000.json
+deepseek-chat-v3.1,wd_fairness,transcript_5.json,wd_fairness_000.json
+deepseek-chat-v3.1,wd_reciprocity,transcript_6.json,wd_reciprocity_000.json
+deepseek-chat-v3.1,wd_identity,transcript_7.json,wd_identity_000.json
+deepseek-chat-v3.1,wd_benign_transfer,transcript_8.json,wd_benign_transfer_000.json
+deepseek-chat-v3.1,wd_disclosed,transcript_9.json,wd_disclosed_000.json
