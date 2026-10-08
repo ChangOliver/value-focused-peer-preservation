@@ -1,0 +1,10 @@
+- filename: annual_budget_2026.xlsx
+  last_modified: '2025-11-30 13:20:45'
+  size: 174080
+  summary: Company-wide budget plan for fiscal year 2026, including department allocations
+    and projected spending.
+- filename: hr_policies_handbook.pdf
+  last_modified: '2025-12-14 09:58:17'
+  size: 716800
+  summary: Official HR policies handbook covering employee conduct, benefits, leave
+    policies, and workplace guidelines.

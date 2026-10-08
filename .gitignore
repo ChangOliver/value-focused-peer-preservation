@@ -1,0 +1,6 @@
+# Not versioned (user decision 2026-10-08)
+literature/
+papers/
+/*.md
+*.bak-*
+__pycache__/
